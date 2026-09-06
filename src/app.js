@@ -2,26 +2,61 @@ const express= require("express");
 
 const app= express();
 const connectDB=require("./config/database");
-const User=require("./models/user")
-
+const User=require("./models/user");
+const {validateSignUpData} = require("./utils/validation");
+const bcrypt=require("bcrypt");
+const validator = require("validator");
 app.use(express.json());
+
 
 
 
 //signup API
 app.post("/signup",async (req,res)=>{
+try{
+    //validation of data
+    validateSignUpData(req);
+    const {firstName,lastName,emailId,password}=req.body;
+    console.log(req.body);
+    //encrypt the password
+    const passwordhash= await bcrypt.hash(password,10);
+    console.log(passwordhash);
 
-    console.log(req);
-    const user=new User(req.body);
- try{
+    const user=new User({firstName,lastName,email:emailId,password:passwordhash});
+ 
      await user.save();
    res.send("user added successfully"); 
  }catch(err){
-    res.status(400).send("user not added" + err.message);
+    res.status(400).send("Error occurred while adding user: " + err.message);
  }
   
 });
 
+//login API 
+
+app.post("/login", async (req,res)=>{
+    try{
+        const{emailId,password}=req.body;
+        
+console.log("Email received:", emailId);
+        const user=await User.findOne({email:emailId});
+console.log(user);
+
+        if(!user){
+            throw new Error("user email is not valid");
+        }
+
+        const ispwvalid= await bcrypt.compare(password,user.password);
+        if(!ispwvalid){
+            throw new Error("password is not valid");
+
+        }
+        res.send("login successful");
+    }
+    catch(err){
+        res.status(400).send( err.message);
+    }
+})
 // -get one user from the database
 app.get("/finduser", async (req,res)=>{
     const useremail=req.body.email;
