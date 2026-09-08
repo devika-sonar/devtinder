@@ -1,25 +1,28 @@
- const adminauth=(req,res,next)=>{
-    console.log("handling user auth");
-    const token= "xyz";
-    const isauthorised=token==="xyz";
+const User = require("../models/user");
+const jwt= require("jsonwebtoken");
 
-    if(!isauthorised){
-        res.status(401).send("not authorised");
-    }else{
-        next();
+
+const userauth=async (req,res,next)=>{
+    //read token from req cookies
+    const cookies = req.cookies;
+    const {token}= req.cookies;
+    if(!token){
+        throw new Error("token is not valid")
     }
+ 
+    //validate token
+    const decodedmsg= await jwt.verify(token,"hehehe");
+    const {_id}= decodedmsg;
+    const user= await User.findById(_id);
+    if(!user){
+        throw new Error("user not found");
+    }
+    req.user=user;
+    next();
+    
+
+    
+    //find the user
 };
 
-const userauth=(req,res,next)=>{
-    console.log("handling user auth");
-    const token= "xyz";
-    const isauthorised=token==="xyz";
-
-    if(!isauthorised){
-        res.status(401).send("not authorised");
-    }else{
-        next();
-    }
-};
-
-module.exports={adminauth,userauth};
+module.exports={userauth};

@@ -7,7 +7,10 @@ const {validateSignUpData} = require("./utils/validation");
 const bcrypt=require("bcrypt");
 const validator = require("validator");
 app.use(express.json());
-
+const cookieParser= require("cookie-parser");
+app.use(cookieParser());
+const jwt=require("jsonwebtoken");
+const {userauth} = require("./middlewares/auth");
 
 
 
@@ -34,6 +37,7 @@ try{
 
 //login API 
 
+
 app.post("/login", async (req,res)=>{
     try{
         const{emailId,password}=req.body;
@@ -45,96 +49,122 @@ console.log(user);
         if(!user){
             throw new Error("user email is not valid");
         }
-
+        
         const ispwvalid= await bcrypt.compare(password,user.password);
-        if(!ispwvalid){
-            throw new Error("password is not valid");
+        if(ispwvalid){
+            
+            
+              //create a jwt token
 
+              const token= jwt.sign({_id:user._id}, "hehehe");
+        //add token to cookie and sent it back to user
+        res.cookie("token",token);
+         res.send("login successful");
+
+        }else{
+            throw new Error("password is not valid");
         }
-        res.send("login successful");
-    }
+       
+       
+
+        
+    } 
     catch(err){
         res.status(400).send( err.message);
     }
 })
-// -get one user from the database
-app.get("/finduser", async (req,res)=>{
-    const useremail=req.body.email;
-  try {
-     const users=await User.findOne({email: useremail});
 
-     if(users.length ===0){
-        res.status(404).send("user not found");
-     }
-else{
-    res.send(users);
+//getprofile dummy API
+
+app.get("/getprofile",userauth,async(req,res)=>{
+try{ 
+
+ const user= req.user;
+ res.send(user);
+ }
+catch(err){
+        res.status(400).send( err.message); 
 }
-    }
-    catch(err){
-        res.status(400).send("user not found" + err.message);
-    }
 });
+// -get one user from the database
+// app.get("/finduser", async (req,res)=>{
+//     const useremail=req.body.email;
+//   try {
+//      const users=await User.findOne({email: useremail});
+
+//      if(users.length ===0){
+//         res.status(404).send("user not found");
+//      } 
+// else{
+//     res.send(users);
+// }
+//     }
+//     catch(err){
+//         res.status(400).send("user not found" + err.message);
+//     }
+// });
 
 
-//FEED - API  to get all users from database
-
-app.get("/feed",async (req,res)=>{
-    try{
-        const allusers= await User.find({});
-    res.send(allusers);
-}catch(err){
-    res.status(400).send("something went wrong" + err.message);
-}
-})
+// //FEED - API  to get all users from database
 
 
-//delete an user from the database
-app.delete("/user", async (req,res)=>{
-    let userid=req.body.userId;
-    console.log(userid);
-    try
-   { 
-    const deluser= await User.findByIdAndDelete(userid);
-    if(!deluser){
-        res.send("user not found");
-    }
-    else{
-        res.send("user deleted successfully");
-    }
-}catch(err){
-    res.status(400).send("user not deleted" + err.message);
-}
-})
+// app.get("/feed",async (req,res)=>{
+//     try{
+//         const allusers= await User.find({});
+//     res.send(allusers);
+// }catch(err){
+//     res.status(400).send("something went wrong" + err.message);
+// }
+// })
 
-//update data of the user in the database
 
-app.patch("/user/:userId",async (req,res)=>{
-    console.log("path hit");
-    let userId=req.params?.userId;
-    const data=req.body;
-    console.log(data);
+// //delete an user from the database
+// app.delete("/user", async (req,res)=>{
+//     let userid=req.body.userId;
+//     console.log(userid);
+//     try
+//    { 
+//     const deluser= await User.findByIdAndDelete(userid);
+//     if(!deluser){
+//         res.send("user not found");
+//     }
+//     else{
+//         res.send("user deleted successfully");
+//     }
+// }catch(err){
+//     res.status(400).send("user not deleted" + err.message);
+// }
+// })
 
-   try {const ALLOWED_UPDATES=["firstName","photourl","about","skills"]; 
+// //update data of the user in the database
 
-    const isupdateallowed=Object.keys(data).every((k) => ALLOWED_UPDATES.includes(k)
-);
-//this simply means looping through each obj i.e. key of he array and if the update allowed loop will continue else the loop will break and function exits and update is not allowed.
+// app.patch("/user/:userId",async (req,res)=>{
+//     console.log("path hit");
+//     let userId=req.params?.userId;
+//     const data=req.body;
+//     console.log(data);
 
-//also write userid wala route in the notes and params.userid is used to get the userId from the url and req.body.userId is used to get the userId from the body of the request.
-    if(!isupdateallowed){
-        throw new error("update not allowed");
-    }
-  if(data?.skills.length>10){
-    throw new error("skills cannot be more than 10");
-  }
+//    try {const ALLOWED_UPDATES=["firstName","photourl","about","skills"]; 
+
+//     const isupdateallowed=Object.keys(data).every((k) => ALLOWED_UPDATES.includes(k)
+// );
+// //this simply means looping through each obj i.e. key of he array and if the update allowed loop will continue else the loop will break and function exits and update is not allowed.
+
+// //also write userid wala route in the notes and params.userid is used to get the userId from the url and req.body.userId is used to get the userId from the body of the request.
+//     if(!isupdateallowed){
+//         throw new error("update not allowed");
+//     }
+//   if(data?.skills.length>10){
+//     throw new error("skills cannot be more than 10");
+//   }
     
-    const user=await User.findByIdAndUpdate(userId,data,{new:true},{runValidators:true});
-    res.send("user updated successfully");
-}
-    catch(err){
-        res.status(400).send("user not updated" + err.message);
-    }
-})
+//     const user=await User.findByIdAndUpdate(userId,data,{new:true},{runValidators:true});
+//     res.send("user updated successfully");
+// }
+//     catch(err){
+//         res.status(400).send("user not updated" + err.message);
+//     }
+// })
 
 
 
