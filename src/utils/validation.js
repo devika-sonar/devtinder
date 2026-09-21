@@ -13,4 +13,24 @@ const validateSignUpData = (req)=>{
             throw new Error("password is not strong enough");
         }
 };
-module.exports = { validateSignUpData };
+
+const validateeditprofiledata = (req)=>{
+    const allowededitfields = [
+        "firstName",
+        "lastName",
+        "emailId",
+        "photourl",
+        "gender",
+        "age",
+        "about",
+        "skills"
+    ];
+    const iseditallowed = Object.keys(req.body).every((field)=>allowededitfields.includes(field)
+);
+return iseditallowed;
+};
+
+
+
+module.exports = { 
+validateSignUpData,validateeditprofiledata };

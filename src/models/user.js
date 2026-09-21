@@ -1,21 +1,25 @@
 const mongoose=require("mongoose");
 const validator=require("validator");
+const bcrypt= require("bcrypt");
+const JWT =require("jsonwebtoken");
 
 const userschema=new mongoose.Schema({
     firstName:{
         type:String,
         required:true,
+        index:true,
         minlength:3,
         maxlength:20,
     },
     lastName:{
         type:String,
-       
+        
     },
     email:{
         type:String,
         required:true,
         unique:true,
+        //mongodb automatomatically creates ann id for unique:true
         lowercase:true,
         trim:true,
         validate(value){
@@ -39,6 +43,10 @@ const userschema=new mongoose.Schema({
     },
     gender:{
         type:String,
+        enum:{
+            values:["male","female","other"],
+            message: `{VALUE} is not a valid gender type`
+        },
         validate(value){
             //this validate method only gets called for a new document not for updation of exixting document.lekin agar karna hi hoga to patch method me run validators true karna hoga
             if(!["male","female","others"].includes(value)){
@@ -69,6 +77,22 @@ const userschema=new mongoose.Schema({
 
 },{timestamps:true});
 
+userschema.index({firstName:1, lastName:1});
+userschema.index({gender:1});
+
+userschema.methods.getJWT = async function(){
+    const user= this;
+      const token=await JWT.sign({_id:user._id}, "hehehe",{expiresIn:'7d'});
+
+      return token;
+};
+userschema.methods.validatePassword= async function(passwordinputbyuser){
+    const user= this;
+    const passwordHash= user.password;
+    const isPasswordValid = await bcrypt.compare(passwordinputbyuser,passwordHash);
+
+    return isPasswordValid;
+}
 
 module.exports=mongoose.model("user",userschema);
 

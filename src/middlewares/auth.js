@@ -3,7 +3,7 @@ const jwt= require("jsonwebtoken");
 
 
 const userauth=async (req,res,next)=>{
-    //read token from req cookies
+   try {//read token from req cookies
     const cookies = req.cookies;
     const {token}= req.cookies;
     if(!token){
@@ -18,7 +18,10 @@ const userauth=async (req,res,next)=>{
         throw new Error("user not found");
     }
     req.user=user;
-    next();
+    next();}
+    catch(err){
+        res.status(404).send(err.message);
+    }
     
 
     
