@@ -1,28 +1,23 @@
-#Devtinder APIs
+# DevTinder APIs
 
-authrouter
--POST/signup
--POST/login
--POST/logout
+## authRouter
+- POST /signup
+- POST /login
+- POST /logout
 
+## profileRouter
+- GET /profile/view
+- PATCH /profile/edit
+- PATCH /profile/password // Forgot password API
 
-profilerouter
--GET/profile/view
--PATCH/profile/edit
--PATCH/profile/password
+## connectionRequestRouter
+- POST /request/send/:status/:userId 
+- POST /request/review/:status/:requestId
 
-
-connectionrequestrouter
--POST/request/send/interested/:userId
--POST/request/send/ignored/:userId
--POST/request/review/accepted/:requestId
--POST/request/review/rejected/:requestId
-
-
-userrouter
--GET/user/connections
--GET/user/requests/recieved
--GET/user/feed - gets you the profiles of other users on platform
+## userRouter
+- GET /user/requests/received
+- GET /user/connections
+- GET /user/feed - Gets you the profiles of other users on platform
 
 
-status: ignore,interested,accepted,rejected
+Status: ignored, interested, accepeted, rejected

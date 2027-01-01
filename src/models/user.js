@@ -1,100 +1,112 @@
-const mongoose=require("mongoose");
-const validator=require("validator");
-const bcrypt= require("bcrypt");
-const JWT =require("jsonwebtoken");
+const mongoose = require("mongoose");
+const validator = require("validator");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
 
-const userschema=new mongoose.Schema({
-    firstName:{
-        type:String,
-        required:true,
-        index:true,
-        minlength:3,
-        maxlength:20,
+const userSchema = new mongoose.Schema(
+  {
+    firstName: {
+      type: String,
+      required: true,
+      minLength: 4,
+      maxLength: 50,
     },
-    lastName:{
-        type:String,
-        
+    lastName: {
+      type: String,
     },
-    email:{
-        type:String,
-        required:true,
-        unique:true,
-        //mongodb automatomatically creates ann id for unique:true
-        lowercase:true,
-        trim:true,
-        validate(value){
-            if(!validator.isEmail(value)){
-                throw new Error("invalid email");
-            }
+    emailId: {
+      type: String,
+      lowercase: true,
+      required: true,
+      unique: true,
+      trim: true,
+      validate(value) {
+        if (!validator.isEmail(value)) {
+          throw new Error("Invalid email address: " + value);
         }
+      },
     },
-    password:{
-        type:String,
-        required:true,
-         validate(value){
-            if(!validator.isStrongPassword(value)){
-                throw new Error("enter a strong password");
-            }
+    password: {
+      type: String,
+      required: true,
+      validate(value) {
+        if (!validator.isStrongPassword(value)) {
+          throw new Error("Enter a Strong Password!");
         }
+      },
     },
-    age:{
-        type:Number,
-        min: 18,
+    age: {
+      type: Number,
+      min: 18,
     },
-    gender:{
-        type:String,
-        enum:{
-            values:["male","female","other"],
-            message: `{VALUE} is not a valid gender type`
-        },
-        validate(value){
-            //this validate method only gets called for a new document not for updation of exixting document.lekin agar karna hi hoga to patch method me run validators true karna hoga
-            if(!["male","female","others"].includes(value)){
-                throw new Error ("gender must be male, female or others");
-            }
+    gender: {
+      type: String,
+      enum: {
+        values: ["male", "female", "other"],
+        message: `{VALUE} is not a valid gender type`,
+      },
+      // validate(value) {
+      //   if (!["male", "female", "others"].includes(value)) {
+      //     throw new Error("Gender data is not valid");
+      //   }
+      // },
+    },
+    isPremium: {
+      type: Boolean,
+      default: false,
+    },
+    membershipType: {
+      type: String,
+    },
+    photoUrl: {
+      type: String,
+      default: "https://geographyandyou.com/images/user-profile.png",
+      validate(value) {
+        if (!validator.isURL(value)) {
+          throw new Error("Invalid Photo URL: " + value);
         }
-
-
+      },
     },
-    photourl:{
-        type:String,
-        default:"https://www.magnific.com/free-vector/user-blue-gradient_145856969.htm#fromView=keyword&page=1&position=3&uuid=748a09c9-d7ee-49fc-b353-6e0a76e18dec&track=ais_hybrid&query=Dummy",
-         validate(value){
-            if(!validator.isURL(value)){
-                throw new Error("invalid URL");
-            }
-        },
+    about: {
+      type: String,
+      default: "This is a default about of the user!",
     },
-    about:{
-        type:String,
-        default:"heeheheheheeehh komedy horii",
+    skills: {
+      type: [String],
     },
-    skills:{
-        type:[String]
-        
-    },
-    
+  },
+  {
+    timestamps: true,
+  }
+);
 
-},{timestamps:true});
+userSchema.set("toJSON", {
+  transform: function (_doc, ret) {
+    delete ret.password;
+    return ret;
+  },
+});
 
-userschema.index({firstName:1, lastName:1});
-userschema.index({gender:1});
+userSchema.methods.getJWT = async function () {
+  const user = this;
 
-userschema.methods.getJWT = async function(){
-    const user= this;
-      const token=await JWT.sign({_id:user._id}, "hehehe",{expiresIn:'7d'});
+  const token = await jwt.sign({ _id: user._id }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
 
-      return token;
+  return token;
 };
-userschema.methods.validatePassword= async function(passwordinputbyuser){
-    const user= this;
-    const passwordHash= user.password;
-    const isPasswordValid = await bcrypt.compare(passwordinputbyuser,passwordHash);
 
-    return isPasswordValid;
-}
+userSchema.methods.validatePassword = async function (passwordInputByUser) {
+  const user = this;
+  const passwordHash = user.password;
 
-module.exports=mongoose.model("user",userschema);
+  const isPasswordValid = await bcrypt.compare(
+    passwordInputByUser,
+    passwordHash
+  );
 
+  return isPasswordValid;
+};
 
- 
+module.exports = mongoose.model("User", userSchema);

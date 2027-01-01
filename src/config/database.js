@@ -1,12 +1,7 @@
-const mongoose= require("mongoose");
+const mongoose = require("mongoose");
 
-const connectDB=async()=>{
-
-    
-
-await mongoose.connect("mongodb+srv://devikasonar1012_db_user:30O2K4xUKSfBjxhd@devtinder.tgrbuww.mongodb.net/devtinder");
-
+const connectDB = async () => {
+  await mongoose.connect(process.env.DB_CONNECTION_SECRET);
 };
 
-module.exports=connectDB;
-
+module.exports = connectDB;
